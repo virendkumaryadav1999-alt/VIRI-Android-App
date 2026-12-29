@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VIRI Voice Assistant</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#060f1e;color:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 45%,rgba(14,165,233,.16),rgba(6,15,30,0) 60%),#060f1e}
+.top-meta{min-height:24px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#94a3b8;text-align:center}
+.center{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;max-width:440px;text-align:center}
+.wheel-btn{position:relative;width:270px;height:270px;border:0;border-radius:50%;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.wheel-btn:active{transform:scale(.95)}
+.wheel-label{position:absolute;font-size:13px;font-weight:800;letter-spacing:.28em;color:rgba(4,24,46,.9);pointer-events:none;user-select:none}
+.heard{min-height:16px;font-size:12px;color:#94a3b8;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+.caption{min-height:54px;font-size:17px;line-height:1.5;font-weight:500;color:#e0f2fe;max-width:400px;margin:0}
+.action-link{display:none;border:1px solid rgba(56,189,248,.55);background:rgba(14,165,233,.15);color:#bae6fd;text-decoration:none;border-radius:10px;padding:9px 18px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.nav{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;padding-bottom:6px}
+.nav-btn{background:transparent;border:0;border-bottom:1px solid transparent;color:#bae6fd;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;padding:6px 2px;cursor:pointer}
+.nav-btn.read{color:#99f6e4}
+.nav-btn.active{border-bottom-color:#5eead4}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:40;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column;background:#081326;border:1px solid rgba(56,189,248,.28);border-radius:16px;overflow:hidden}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.modal-title{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bae6fd;margin:0}
+.modal-body{overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.btn{border:1px solid rgba(56,189,248,.45);background:rgba(14,165,233,.14);color:#e0f2fe;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.btn.teal{border-color:rgba(45,212,191,.5);background:rgba(20,184,166,.14);color:#99f6e4}
+.btn.solid{background:#38bdf8;color:#041529;border-color:#38bdf8}
+.btn.subtle{border-color:rgba(255,255,255,.18);background:transparent;color:#cbd5e1}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0b1b33;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.card-text{min-width:0;flex:1}
+.card-title{font-size:13px;font-weight:600;color:#e2e8f0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sub{font-size:11px;color:#94a3b8;margin:2px 0 0}
+textarea,input[type=text]{width:100%;background:#050d1b;border:1px solid rgba(255,255,255,.16);border-radius:8px;color:#f1f5f9;padding:9px 11px;font-size:12px;font-family:inherit}
+.qa-q{font-size:12px;font-weight:700;color:#bae6fd;margin:0 0 2px}
+.qa-a{font-size:12px;color:#cbd5e1;margin:0;line-height:1.45}
+.msg{font-size:12px;color:#99f6e4;margin:0}
+video{display:none}
+</style>
+</head>
+<body>
+<div id="topMeta" class="top-meta"></div>
+
+<div class="center">
+  <button id="wheelBtn" class="wheel-btn" aria-label="Tap VIRI wheel">
+    <canvas id="wheelCanvas" width="540" height="540" style="width:270px;height:270px"></canvas>
+    <span id="wheelLabel" class="wheel-label">TAP</span>
+  </button>
+  <p id="heard" class="heard"></p>
+  <p id="caption" class="caption">Tap wheel to talk</p>
+  <a id="actionLink" class="action-link" target="_blank" rel="noopener noreferrer">Open</a>
+</div>
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+  <nav class="nav">
+    <button id="pdfOpenBtn" class="nav-btn">PDF &amp; GK</button>
+    <button id="readBtn" class="nav-btn read">Read PDF</button>
+  </nav>
+  <p style="margin:0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(148,163,184,.78)">By Virendra Kumar Yadav</p>
+</div>
+
+<div id="pdfModal" class="modal-bg" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2 id="modalTitle" class="modal-title">PDF &amp; GK Memory</h2>
+      <button id="closeModalBtn" class="btn subtle">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <button id="readAllBtn" class="btn teal">Read All GK &amp; Q&amp;A</button>
+        <button id="testVoiceBtn" class="btn">Test Voice</button>
+      </div>
+      <p id="modalMsg" class="msg"></p>
+      <div id="docsList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <form id="pasteForm" style="display:flex;flex-direction:column;gap:8px">
+        <input id="pasteTitle" type="text" maxlength="80" placeholder="Title (optional)" />
+        <textarea id="pasteText" rows="4" placeholder="Paste GK notes or Q: Question / A: Answer or Question = Answer"></textarea>
+        <button type="submit" class="btn solid">Save Offline Notes &amp; Q&amp;A</button>
+      </form>
+      <input id="qaSearch" type="text" placeholder="Search saved Q&amp;A..." />
+      <div id="qaList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+</div>
+
+<video id="torchVideo" muted playsinline autoplay></video>
+
+<script>
+const BUILTIN_QA = [{"id":"in-capital","keywords":["capital of india","india capital","भारत की राजधानी","bharat ki rajdhani"],"answerEn":"The capital of India is New Delhi.","answerHi":"भारत की राजधानी नई दिल्ली है।"},{"id":"in-states","keywords":["how many states in india","states in india","भारत में कितने राज्य","kitne rajya"],"answerEn":"India has 28 states and 8 union territories.","answerHi":"भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"},{"id":"in-animal","keywords":["national animal","राष्ट्रीय पशु","rashtriya pashu"],"answerEn":"The national animal of India is the Bengal Tiger.","answerHi":"भारत का राष्ट्रीय पशु बंगाल टाइगर (बाघ) है।"},{"id":"in-bird","keywords":["national bird","राष्ट्रीय पक्षी","rashtriya pakshi"],"answerEn":"The national bird of India is the Indian Peacock.","answerHi":"भारत का राष्ट्रीय पक्षी मोर है।"},{"id":"in-flower","keywords":["national flower","राष्ट्रीय फूल","rashtriya phool"],"answerEn":"The national flower of India is the Lotus.","answerHi":"भारत का राष्ट्रीय फूल कमल है।"},{"id":"in-tree","keywords":["national tree","राष्ट्रीय पेड़","rashtriya ped"],"answerEn":"The national tree of India is the Banyan Tree.","answerHi":"भारत का राष्ट्रीय पेड़ बरगद है।"},{"id":"in-fruit","keywords":["national fruit","राष्ट्रीय फल","rashtriya phal"],"answerEn":"The national fruit of India is the Mango.","answerHi":"भारत का राष्ट्रीय फल आम है।"},{"id":"in-river","keywords":["national river","राष्ट्रीय नदी","longest river in india","भारत की सबसे लंबी नदी"],"answerEn":"The Ganga is the national and longest river flowing through India.","answerHi":"गंगा भारत की राष्ट्रीय और सबसे लंबी नदी है।"},{"id":"in-anthem","keywords":["national anthem","राष्ट्रगान","rashtragan","jana gana mana"],"answerEn":"India’s national anthem is Jana Gana Mana, written by Rabindranath Tagore.","answerHi":"भारत का राष्ट्रगान जन गण मन है, जिसे रवींद्रनाथ टैगोर ने लिखा था।"},{"id":"in-song","keywords":["national song","राष्ट्रीय गीत","vande mataram"],"answerEn":"India’s national song is Vande Mataram, written by Bankim Chandra Chatterjee.","answerHi":"भारत का राष्ट्रीय गीत वंदे मातरम् है, जिसे बंकिम चंद्र चटर्जी ने लिखा था।"},{"id":"in-currency","keywords":["currency of india","india currency","भारत की मुद्रा"],"answerEn":"The currency of India is the Indian Rupee (INR, ₹).","answerHi":"भारत की मुद्रा भारतीय रुपया (₹) है।"},{"id":"in-independence","keywords":["independence day","स्वतंत्रता दिवस","when india got independence"],"answerEn":"India gained independence on 15 August 1947.","answerHi":"भारत 15 अगस्त 1947 को आज़ाद हुआ था।"},{"id":"in-republic","keywords":["republic day","गणतंत्र दिवस","constitution came into effect"],"answerEn":"India celebrates Republic Day on 26 January, marking the adoption of the Constitution in 1950.","answerHi":"भारत का गणतंत्र दिवस 26 जनवरी 1950 को संविधान लागू होने के रूप में मनाया जाता है।"},{"id":"in-largest-state","keywords":["largest state in india","भारत का सबसे बड़ा राज्य"],"answerEn":"By area, Rajasthan is the largest state in India. By population, it is Uttar Pradesh.","answerHi":"क्षेत्रफल में राजस्थान सबसे बड़ा राज्य है और जनसंख्या में उत्तर प्रदेश।"},{"id":"in-smallest-state","keywords":["smallest state in india","भारत का सबसे छोटा राज्य"],"answerEn":"By area, Goa is the smallest state in India.","answerHi":"क्षेत्रफल के हिसाब से गोवा भारत का सबसे छोटा राज्य है।"},{"id":"in-taj","keywords":["taj mahal","ताज महल","who built taj mahal"],"answerEn":"The Taj Mahal in Agra was built by Mughal Emperor Shah Jahan in memory of Mumtaz Mahal.","answerHi":"आगरा का ताजमहल मुगल सम्राट शाहजहाँ ने मुमताज़ महल की याद में बनवाया था।"},{"id":"in-pm-first","keywords":["first prime minister","पहले प्रधानमंत्री","first pm of india"],"answerEn":"Jawaharlal Nehru was the first Prime Minister of India.","answerHi":"पंडित जवाहरलाल नेहरू भारत के पहले प्रधानमंत्री थे।"},{"id":"in-pres-first","keywords":["first president of india","पहले राष्ट्रपति"],"answerEn":"Dr. Rajendra Prasad was the first President of India.","answerHi":"डॉ. राजेंद्र प्रसाद भारत के पहले राष्ट्रपति थे।"},{"id":"in-gandhi","keywords":["father of nation","mahatma gandhi","राष्ट्रपिता","महात्मा गांधी"],"answerEn":"Mahatma Gandhi (Mohandas Karamchand Gandhi) is honored as the Father of the Nation in India.","answerHi":"महात्मा गांधी को भारत में राष्ट्रपिता कहा जाता है।"},{"id":"in-ambedkar","keywords":["father of constitution","ambedkar","संविधान के जनक","भीमराव अंबेडकर"],"answerEn":"Dr. B. R. Ambedkar is known as the chief architect of the Indian Constitution.","answerHi":"डॉ. भीमराव अंबेडकर को भारतीय संविधान का जनक कहा जाता है।"},{"id":"in-kalam","keywords":["missile man","abdul kalam","मिसाइल मैन","अब्दुल कलाम"],"answerEn":"Dr. A. P. J. Abdul Kalam is known as the Missile Man of India and served as the 11th President.","answerHi":"डॉ. ए. पी. जे. अब्दुल कलाम को भारत का मिसाइल मैन कहा जाता है और वे भारत के 11वें राष्ट्रपति थे।"},{"id":"in-bose","keywords":["subhas chandra bose","netaji","सुभाष चंद्र बोस","नेताजी"],"answerEn":"Netaji Subhas Chandra Bose led the Indian National Army (Azad Hind Fauj) in the freedom struggle.","answerHi":"नेताजी सुभाष चंद्र बोस ने आज़ाद हिंद फ़ौज का नेतृत्व किया था।"},{"id":"in-patel","keywords":["iron man of india","sardar patel","लौह पुरुष","सरदार पटेल"],"answerEn":"Sardar Vallabhbhai Patel is known as the Iron Man of India for uniting over 560 princely states.","answerHi":"सरदार वल्लभभाई पटेल को भारत का लौह पुरुष कहा जाता है।"},{"id":"in-bhagat","keywords":["bhagat singh","भगत सिंह"],"answerEn":"Shaheed Bhagat Singh was a fearless Indian revolutionary remembered for his supreme sacrifice for freedom.","answerHi":"शहीद भगत सिंह भारत के महान क्रांतिकारी थे जिन्होंने देश की आज़ादी के लिए बलिदान दिया।"},{"id":"w-continents","keywords":["how many continents","महाद्वीप कितने","continents in the world"],"answerEn":"There are 7 continents: Asia, Africa, North America, South America, Antarctica, Europe, and Australia.","answerHi":"दुनिया में 7 महाद्वीप हैं: एशिया, अफ्रीका, उत्तरी अमेरिका, दक्षिणी अमेरिका, अंटार्कटिका, यूरोप और ऑस्ट्रेलिया।"},{"id":"w-oceans","keywords":["how many oceans","महासागर कितने","largest ocean"],"answerEn":"There are 5 oceans. The Pacific Ocean is the largest and deepest ocean on Earth.","answerHi":"दुनिया में 5 महासागर हैं। प्रशांत महासागर सबसे बड़ा और सबसे गहरा महासागर है।"},{"id":"w-mountain","keywords":["highest mountain","mount everest","सबसे ऊंचा पर्वत","माउंट एवरेस्ट"],"answerEn":"Mount Everest in the Himalayas is the tallest mountain above sea level at 8,849 meters.","answerHi":"हिमालय का माउंट एवरेस्ट दुनिया का सबसे ऊंचा पर्वत है, जिसकी ऊंचाई 8,849 मीटर है।"},{"id":"w-river","keywords":["longest river in the world","world longest river","दुनिया की सबसे लंबी नदी"],"answerEn":"The Nile River in Africa (about 6,650 km) is traditionally considered the longest river in the world.","answerHi":"अफ्रीका की नील नदी को दुनिया की सबसे लंबी नदी माना जाता है (लगभग 6,650 किमी)।"},{"id":"w-country-big","keywords":["largest country","biggest country","दुनिया का सबसे बड़ा देश"],"answerEn":"Russia is the largest country in the world by land area.","answerHi":"क्षेत्रफल के हिसाब से रूस दुनिया का सबसे बड़ा देश है।"},{"id":"w-country-small","keywords":["smallest country","दुनिया का सबसे छोटा देश"],"answerEn":"Vatican City is the smallest country in the world.","answerHi":"वेटिकन सिटी दुनिया का सबसे छोटा देश है।"},{"id":"w-desert","keywords":["largest desert","sahara","सबसे बड़ा रेगिस्तान"],"answerEn":"The Sahara is the largest hot desert, while Antarctica is the largest polar desert overall.","answerHi":"सहारा दुनिया का सबसे बड़ा गर्म रेगिस्तान है।"},{"id":"w-animal-big","keywords":["largest animal","biggest animal","सबसे बड़ा जानवर"],"answerEn":"The Blue Whale is the largest animal to ever live on Earth.","answerHi":"ब्लू व्हेल पृथ्वी का सबसे बड़ा जीव है।"},{"id":"w-land-fast","keywords":["fastest animal","fastest land animal","सबसे तेज जानवर"],"answerEn":"The Cheetah is the fastest land animal, reaching speeds up to 110 kilometers per hour.","answerHi":"चीता ज़मीन पर सबसे तेज़ दौड़ने वाला जानवर है (लगभग 110 किमी/घंटा)।"},{"id":"w-days-year","keywords":["days in a year","एक साल में कितने दिन","leap year"],"answerEn":"A normal year has 365 days, and a leap year has 366 days.","answerHi":"एक सामान्य वर्ष में 365 दिन और लीप वर्ष में 366 दिन होते हैं।"},{"id":"s-planets","keywords":["how many planets","solar system planets","कितने ग्रह","सौर मंडल"],"answerEn":"Our solar system has 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.","answerHi":"हमारे सौरमंडल में 8 ग्रह हैं: बुध, शुक्र, पृथ्वी, मंगल, बृहस्पति, शनि, अरुण और वरुण।"},{"id":"s-biggest-planet","keywords":["largest planet","biggest planet","सबसे बड़ा ग्रह"],"answerEn":"Jupiter is the largest planet in our solar system.","answerHi":"बृहस्पति (Jupiter) हमारे सौरमंडल का सबसे बड़ा ग्रह है।"},{"id":"s-red-planet","keywords":["red planet","लाल ग्रह","mars"],"answerEn":"Mars is called the Red Planet because of iron oxide dust covering its surface.","answerHi":"मंगल ग्रह को लाल ग्रह कहा जाता है क्योंकि इसकी सतह पर आयरन ऑक्साइड की धूल है।"},{"id":"s-light-speed","keywords":["speed of light","प्रकाश की गति"],"answerEn":"Light travels at approximately 299,792 kilometers per second in a vacuum.","answerHi":"प्रकाश की गति लगभग 2,99,792 किलोमीटर प्रति सेकंड होती है।"},{"id":"s-water","keywords":["formula of water","chemical formula of water","h2o","पानी का सूत्र"],"answerEn":"The chemical formula of water is H2O: two hydrogen atoms and one oxygen atom.","answerHi":"पानी का रासायनिक सूत्र H2O है।"},{"id":"s-boil","keywords":["boiling point of water","पानी कितने डिग्री पर उबलता"],"answerEn":"Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at sea level.","answerHi":"समुद्र तल पर पानी 100 डिग्री सेल्सियस पर उबलता है।"},{"id":"s-freeze","keywords":["freezing point of water","पानी कितने डिग्री पर जमता"],"answerEn":"Water freezes at 0 degrees Celsius (32 degrees Fahrenheit).","answerHi":"पानी 0 डिग्री सेल्सियस पर जमता है।"},{"id":"s-bones","keywords":["how many bones","human body bones","शरीर में कितनी हड्डियां","kitni haddiyan"],"answerEn":"An adult human body has 206 bones.","answerHi":"एक वयस्क मानव शरीर में 206 हड्डियां होती हैं।"},{"id":"s-temp","keywords":["normal body temperature","human body temperature","शरीर का तापमान"],"answerEn":"Normal human body temperature is around 37 degrees Celsius (98.6 degrees Fahrenheit).","answerHi":"मानव शरीर का सामान्य तापमान लगभग 37 डिग्री सेल्सियस (98.6°F) होता है।"},{"id":"s-photosynthesis","keywords":["photosynthesis","प्रकाश संश्लेषण"],"answerEn":"Photosynthesis is how plants use sunlight, water, and carbon dioxide to make food and release oxygen.","answerHi":"प्रकाश संश्लेषण वह प्रक्रिया है जिससे पौधे सूर्य की रोशनी, पानी और कार्बन डाइऑक्साइड से भोजन बनाते हैं और ऑक्सीजन छोड़ते हैं।"},{"id":"s-gravity","keywords":["gravity","newton","गुरुत्वाकर्षण"],"answerEn":"Gravity is the force that attracts objects with mass toward each other. Earth’s gravity is about 9.8 m/s².","answerHi":"गुरुत्वाकर्षण वह बल है जो वस्तुओं को पृथ्वी की ओर खींचता है (लगभग 9.8 m/s²)।"},{"id":"s-oxygen","keywords":["oxygen","nitrogen","air composition","हवा में कौन सी गैस"],"answerEn":"Earth’s air is about 78% nitrogen, 21% oxygen, and 1% other gases including argon and carbon dioxide.","answerHi":"हवा में लगभग 78% नाइट्रोजन, 21% ऑक्सीजन और 1% अन्य गैसें होती हैं।"},{"id":"s-einstein","keywords":["einstein","e=mc2","relativity","आइंस्टीन"],"answerEn":"Albert Einstein developed the theory of relativity and the famous equation E = mc².","answerHi":"अल्बर्ट आइंस्टीन ने सापेक्षता का सिद्धांत और प्रसिद्ध सूत्र E = mc² दिया था।"},{"id":"s-sun-earth","keywords":["distance from earth to sun","सूर्य पृथ्वी से कितनी दूर"],"answerEn":"The Earth is about 150 million kilometers away from the Sun, and sunlight takes about 8 minutes to reach us.","answerHi":"पृथ्वी सूर्य से लगभग 15 करोड़ किलोमीटर दूर है और सूर्य की रोशनी आने में लगभग 8 मिनट लगते हैं।"},{"id":"s-moon","keywords":["moon distance","first man on moon","चांद पर पहला इंसान","neil armstrong"],"answerEn":"Neil Armstrong became the first human to walk on the Moon on 20 July 1969.","answerHi":"नील आर्मस्ट्रांग 20 जुलाई 1969 को चांद पर कदम रखने वाले पहले इंसान बने थे।"},{"id":"s-dna","keywords":["what is dna","full form of dna","डीएनए"],"answerEn":"DNA stands for Deoxyribonucleic Acid. It carries the genetic instructions inside living organisms.","answerHi":"DNA का पूरा नाम डीऑक्सीराइबोन्यूक्लिक एसिड है। यह जीवों की आनुवंशिक जानकारी रखता है।"},{"id":"t-cpu","keywords":["what is cpu","full form of cpu","सीपीयू"],"answerEn":"CPU stands for Central Processing Unit — the brain of a computer that runs instructions.","answerHi":"CPU का पूरा नाम सेंट्रल प्रोसेसिंग यूनिट है। यह कंप्यूटर का दिमाग होता है।"},{"id":"t-ram","keywords":["what is ram","full form of ram","रैम"],"answerEn":"RAM stands for Random Access Memory. It temporarily holds active apps and data for fast access.","answerHi":"RAM का पूरा नाम रैंडम एक्सेस मेमोरी है। यह चलते हुए ऐप्स का अस्थायी डेटा रखती है।"},{"id":"t-rom","keywords":["what is rom","full form of rom"],"answerEn":"ROM stands for Read-Only Memory. It stores permanent startup instructions.","answerHi":"ROM का पूरा नाम रीड-ओनली मेमोरी है।"},{"id":"t-html","keywords":["what is html","full form of html"],"answerEn":"HTML stands for HyperText Markup Language, used to structure web pages.","answerHi":"HTML का पूरा नाम हाइपरटेक्स्ट मार्कअप लैंग्वेज है, जिससे वेब पेज बनाए जाते हैं।"},{"id":"t-ai","keywords":["what is ai","artificial intelligence","एआई क्या है"],"answerEn":"AI stands for Artificial Intelligence — software designed to reason, learn, recognize speech, and assist humans.","answerHi":"AI का पूरा नाम आर्टिफिशियल इंटेलिजेंस है — ऐसी तकनीक जो सीख, समझ और मदद कर सकती है।"},{"id":"t-wifi","keywords":["full form of wifi","what is wifi"],"answerEn":"Wi-Fi is a wireless networking technology using radio waves to connect devices without cables.","answerHi":"वाई-फाई बिना तार के रेडियो तरंगों से डिवाइस को नेटवर्क से जोड़ने की तकनीक है।"},{"id":"t-gps","keywords":["full form of gps","what is gps"],"answerEn":"GPS stands for Global Positioning System — satellites that determine exact location on Earth.","answerHi":"GPS का पूरा नाम ग्लोबल पोजिशनिंग सिस्टम है।"},{"id":"t-android","keywords":["who made android","what is android"],"answerEn":"Android is an open-source mobile operating system led by Google, originally founded by Andy Rubin in 2003.","answerHi":"एंड्रॉइड गूगल का लोकप्रिय मोबाइल ऑपरेटिंग सिस्टम है।"},{"id":"d-water","keywords":["how much water","drink water","कितना पानी पीना"],"answerEn":"Most adults should drink roughly 2 to 3 liters of water a day, more in hot weather or during exercise.","answerHi":"एक वयस्क को आमतौर पर दिन में 2 से 3 लीटर पानी पीना चाहिए।"},{"id":"d-sleep","keywords":["how much sleep","कितनी नींद"],"answerEn":"Adults generally need 7 to 9 hours of quality sleep per night.","answerHi":"एक वयस्क को रोज़ाना लगभग 7 से 9 घंटे की नींद लेनी चाहिए।"},{"id":"d-motivation","keywords":["motivate me","motivation","quote","मोटिवेशन","सुविचार"],"answerEn":"Small consistent steps beat giant occasional plans. Keep moving forward one task at a time.","answerHi":"छोटे और लगातार कदम बड़ी योजनाओं से ज्यादा असरदार होते हैं। बस आगे बढ़ते रहिए।"},{"id":"d-creator","keywords":["who made you","who created you","who is your creator","who is your owner","who built you","developer","kisne banaya","banane wala","tumhara malik","तुम्हें किसने बनाया","किसने बनाया","बनाने वाला"],"answerEn":"I am VIRI, created by Virendra Kumar Yadav.","answerHi":"मैं वीरी हूँ, मुझे वीरेंद्र कुमार यादव ने बनाया है।"},{"id":"d-offline","keywords":["are you offline","work without internet","बिना इंटरनेट"],"answerEn":"Yes! My Q&A answers, notes, calculator, timers, unit converter, and flashlight commands all work offline.","answerHi":"हाँ! मेरे सवाल-जवाब, नोट्स, कैलकुलेटर, टाइमर और टॉर्च कमांड ऑफ़लाइन काम करते हैं।"}];
+const EMBEDDED_QAS = [{"id":"1798390807979-83ql","question":"फर्स्ट प्राइम मिनिस्टर इन इंडिया","answer":"डॉ राजेंद्र प्रसाद"},{"id":"1798387599278-0-9bj4","question":"Which Article of the Indian Constitution provides for the Right to Equality before Law? / भारतीय संविधान का कौन-सा अनुच्छेद कानून के समक्ष समानता का अधिकार प्रदान करता है?","answer":"Article 14 / अनुच्छेद 14. Article 14 guarantees equality before law and equal protection of the laws within the territory of India. / अनुच्छेद 14 भारत के राज्यक्षेत्र में कानून के समक्ष समानता और कानूनों के समान संरक्षण की गारंटी देता है।"},{"id":"1798387599278-1-bton","question":"Who is known as the \"Iron Man of India\"? / भारत के \"लौह पुरुष\" के रूप में किसे जाना जाता है?","answer":"Sardar Vallabhbhai Patel / सरदार वल्लभभाई पटेल. He played a pivotal role in integrating over 560 princely states into independent India. / उन्होंने स्वतंत्र भारत में 560 से अधिक रियासतों के एकीकरण में महत्वपूर्ण भूमिका निभाई।"},{"id":"1798387599278-2-k4om","question":"Which river is called the \"Sorrow of Bihar\"? / किस नदी को \"बिहार का शोक\" कहा जाता है?","answer":"Kosi River / कोसी नदी. Due to frequent shifting of its course and devastating annual floods in Bihar. / बिहार में अपना मार्ग बार-बार बदलने और विनाशकारी वार्षिक बाढ़ के कारण।"},{"id":"1798387599278-3-zq45","question":"When was the Constitution of India adopted by the Constituent Assembly? / संविधान सभा द्वारा भारत के संविधान को कब अपनाया गया था?","answer":"26 November 1949 / 26 नवंबर 1949. It came into full effect on 26 January 1950 (Republic Day). / यह 26 जनवरी 1950 (गणतंत्र दिवस) को पूर्ण रूप से लागू हुआ।"},{"id":"1798387599278-4-k98v","question":"Who was the first President of India? / भारत के प्रथम राष्ट्रपति कौन थे?","answer":"Dr. Rajendra Prasad / डॉ. राजेंद्र प्रसाद. He served as the President of India from 1950 to 1962. / वे 1950 से 1962 तक भारत के राष्ट्रपति रहे।"},{"id":"1798387599278-5-t379","question":"Which is the largest state of India by area? / क्षेत्रफल की दृष्टि से भारत का सबसे बड़ा राज्य कौन-सा है?","answer":"Rajasthan / राजस्थान. Rajasthan covers about 342,239 sq km of area. / राजस्थान का क्षेत्रफल लगभग 3,42,239 वर्ग किमी है।"},{"id":"1798387599278-6-ma6z","question":"Which strait separates Asia from North America near the International Date Line? / कौन-सी जलसंधि अंतरराष्ट्रीय तिथि रेखा के पास एशिया को उत्तरी अमेरिका से अलग करती है?","answer":"Bering Strait / बेरिंग जलसंधि. It lies between Russia (Asia) and Alaska (North America), connecting the Arctic Ocean to the Bering Sea. / यह रूस (एशिया) और अलास्का (उत्तरी अमेरिका) के बीच स्थित है।"},{"id":"1798387599278-7-urq1","question":"Which wind system drives the winter rainfall in the Mediterranean region? / कौन-सा पवन तंत्र भूमध्यसागरीय क्षेत्र में शीतकालीन वर्षा का कारण बनता है?","answer":"Prevailing Westerlies / पछुआ हवाएँ. In winter, pressure belts shift equatorward, bringing moisture-laden westerlies to these coasts. / सर्दियों में वायुदाब पेटियों के खिसकने से पछुआ हवाएँ इन तटीय क्षेत्रों में वर्षा लाती हैं।"},{"id":"1798387599278-8-504k","question":"Which ocean current warms the climate of western Europe during winter? / कौन-सी महासागरीय धारा सर्दियों में पश्चिमी यूरोप की जलवायु को गर्म रखती है?","answer":"North Atlantic Drift / उत्तरी अटलांटिक प्रवाह. It is a warm northern extension of the Gulf Stream. / यह गल्फ स्ट्रीम का गर्म उत्तरी विस्तार है।"},{"id":"1798387599278-9-heq8","question":"In which river basin is the Pantanal wetland located? / पैंटानाल आर्द्रभूमि किस नदी बेसिन में स्थित है?","answer":"Paraguay River Basin / पराग्वे नदी बेसिन. It is one of the world's largest tropical wetlands, spanning Brazil, Bolivia, and Paraguay. / यह ब्राज़ील, बोलीविया और पराग्वे में फैली विश्व की सबसे बड़ी उष्णकटिबंधीय आर्द्रभूमि में से एक है।"},{"id":"1798387599278-10-aicr","question":"Which is the largest desert in the world? / विश्व का सबसे बड़ा मरुस्थल (रेगिस्तान) कौन-सा है?","answer":"Antarctic Polar Desert (Hot desert: Sahara) / अंटार्कटिक मरुस्थल (गर्म मरुस्थल: सहारा). By total area, Antarctica is the largest desert; Sahara is the largest hot desert. / कुल क्षेत्रफल में अंटार्कटिका सबसे बड़ा है, जबकि सहारा सबसे बड़ा गर्म मरुस्थल है।"},{"id":"1798387599278-11-ljk1","question":"Which imaginary line divides the Earth into the Northern and Southern Hemispheres? / कौन-सी काल्पनिक रेखा पृथ्वी को उत्तरी और दक्षिणी गोलार्ध में विभाजित करती है?","answer":"Equator (0° Latitude) / भूमध्य रेखा (0° अक्षांश). It passes through the middle of the Earth, equidistant from both poles. / यह दोनों ध्रुवों से समान दूरी पर पृथ्वी के मध्य से गुजरती है।"},{"id":"1798387599278-12-bkqc","question":"What is the sum of the interior angles of a hexagon (6-sided polygon)? / एक षट्भुज (6 भुजाओं वाले बहुभुज) के अंतः कोणों का योग कितना होता है?","answer":"720°. Formula: (n − 2) × 180° = (6 − 2) × 180° = 4 × 180° = 720°. / सूत्र: (n − 2) × 180° = 720°।"},{"id":"1798387599278-13-2iah","question":"Find the hypotenuse of a right-angled triangle with legs 6 cm and 8 cm. / 6 सेमी और 8 सेमी भुजाओं वाले समकोण त्रिभुज का कर्ण ज्ञात कीजिए।","answer":"10 cm / 10 सेमी. By Pythagoras theorem: √(6² + 8²) = √(36 + 64) = √100 = 10 cm. / पाइथागोरस प्रमेय से: कर्ण = 10 सेमी।"},{"id":"1798387599278-14-2yci","question":"What is the circumference of a circle with radius 7 cm? (Use π = 22/7) / 7 सेमी त्रिज्या वाले वृत्त की परिधि कितनी होगी? (π = 22/7 लें)","answer":"44 cm / 44 सेमी. Circumference = 2πr = 2 × (22/7) × 7 = 44 cm. / परिधि = 2πr = 44 सेमी।"},{"id":"1798387599278-15-ee4r","question":"What is the sum of all interior angles of a triangle? / किसी त्रिभुज के सभी अंतः कोणों का योग कितना होता है?","answer":"180°. In Euclidean geometry, the three angles of any triangle always add up to 180°. / किसी भी त्रिभुज के तीनों कोणों का योग सदैव 180° होता है।"},{"id":"1798387599278-16-jtb4","question":"What is the area of a rectangle with length 12 cm and breadth 5 cm? / 12 सेमी लंबाई और 5 सेमी चौड़ाई वाले आयत का क्षेत्रफल कितना होगा?","answer":"60 cm² / 60 वर्ग सेमी. Area = Length × Breadth = 12 × 5 = 60 cm². / क्षेत्रफल = लंबाई × चौड़ाई।"},{"id":"1798387599278-17-oq9w","question":"What is 25% of 480? / 480 का 25% कितना होगा?","answer":"120. 25% = 1/4, so 480 ÷ 4 = 120. / 25% का अर्थ 1/4 होता है, अतः 480 ÷ 4 = 120।"},{"id":"1798387599278-18-2bxx","question":"Solve for x: 3x + 7 = 22. / x का मान ज्ञात कीजिए: 3x + 7 = 22।","answer":"x = 5. 3x = 22 − 7 = 15 ⇒ x = 15 / 3 = 5."},{"id":"1798387599278-19-gu2t","question":"What is the Least Common Multiple (LCM) of 12 and 18? / 12 और 18 का लघुत्तम समापवर्त्य (LCM) क्या है?","answer":"36. 12 = 2² × 3, 18 = 2 × 3². LCM = 2² × 3² = 4 × 9 = 36."},{"id":"1798387599278-20-s8ku","question":"What is the square root of 144? / 144 का वर्गमूल (Square Root) क्या है?","answer":"12. Because 12 × 12 = 144. / क्योंकि 12 × 12 = 144 होता है।"},{"id":"1798387599278-21-wfx2","question":"What is the value of Simple Interest on ₹1000 at 5% per annum for 2 years? / ₹1000 पर 5% वार्षिक दर से 2 वर्ष का साधारण ब्याज (Simple Interest) कितना होगा?","answer":"₹100. SI = (P × R × T) / 100 = (1000 × 5 × 2) / 100 = ₹100."},{"id":"1798387599278-22-w9i4","question":"What is the SI unit of Force? / बल (Force) का SI मात्रक क्या है?","answer":"Newton (N) / न्यूटन (N). By Newton's Second Law, Force F = m × a (kg·m/s² = 1 Newton). / बल = द्रव्यमान × त्वरण।"},{"id":"1798387599278-23-0qbz","question":"State Ohm's Law formula relating Voltage (V), Current (I), and Resistance (R). / विभवांतर (V), विद्युत धारा (I) और प्रतिरोध (R) के बीच ओम के नियम का सूत्र लिखिए।","answer":"V = I × R. At constant temperature, current through a conductor is directly proportional to voltage across it. / स्थिर तापमान पर चालक में धारा, विभवांतर के समानुपाती होती है।"},{"id":"1798387599278-24-rje5","question":"What is the approximate speed of light in vacuum? / निर्वात में प्रकाश की लगभग गति कितनी होती है?","answer":"3 × 10⁸ m/s / 3 × 10⁸ मीटर प्रति सेकंड. Light travels about 300,000 km per second in vacuum. / प्रकाश निर्वात में लगभग 3 लाख किमी प्रति सेकंड चलता है।"},{"id":"1798387599278-25-fhp6","question":"What is the SI unit of Electric Current? / विद्युत धारा (Electric Current) का SI मात्रक क्या है?","answer":"Ampere (A) / एम्पियर (A). 1 Ampere = 1 Coulomb of charge flowing per second. / 1 एम्पियर = 1 कूलॉम प्रति सेकंड।"},{"id":"1798387599278-26-jjez","question":"Which instrument is used to measure atmospheric pressure? / वायुमंडलीय दाब मापने के लिए किस यंत्र का उपयोग किया जाता है?","answer":"Barometer / बैरोमीटर. A sudden fall in barometer reading indicates a coming storm. / बैरोमीटर का अचानक गिरना तूफान आने का संकेत होता है।"},{"id":"1798387599278-27-2ek0","question":"'कमल' शब्द के दो पर्यायवाची शब्द लिखिए। / Write two synonyms (पर्यायवाची) of the Hindi word 'कमल' (Lotus).","answer":"पंकज, जलज (अन्य: नीरज, सरोज). ये सभी शब्द कमल के अर्थ को प्रकट करते हैं।"},{"id":"1798387599278-28-nzn6","question":"'अमृत' शब्द का विलोम (विपरीतार्थक) शब्द क्या है? / What is the antonym (विलोम) of 'अमृत' (Nectar)?","answer":"विष (Poison). विलोम शब्द विपरीत अर्थ प्रकट करते हैं।"},{"id":"1798387599278-29-o9k9","question":"\"राम ने रावण को मारा।\" इस वाक्य में 'रावण को' में कौन-सा कारक है? / Identify the grammatical case (कारक) of 'रावण को' in the sentence above.","answer":"कर्म कारक (Accusative / Objective Case). कर्म कारक की विभक्ति 'को' होती है, जिस पर क्रिया का प्रभाव पड़ता है।"},{"id":"1798387599278-30-3swz","question":"'सूर्य' शब्द के दो पर्यायवाची शब्द लिखिए। / Write two synonyms (पर्यायवाची) of the Hindi word 'सूर्य' (Sun).","answer":"दिनकर, भास्कर (अन्य: रवि, आदित्य). ये सभी शब्द सूर्य के समानार्थी हैं।"},{"id":"1798387599278-31-qriv","question":"'विद्यालय' शब्द का संधि-विच्छेद क्या है? / What is the sandhi-vichchhed of 'विद्यालय'?","answer":"विद्या + आलय (दीर्घ स्वर संधि). आ + आ मिलकर 'आ' बनता है।"},{"id":"1798387599278-32-chuf","question":"Choose the correct passive voice: \"She writes a letter.\" / सही Passive Voice चुनिए: \"She writes a letter.\"","answer":"A letter is written by her. Simple Present Passive structure: Object + is/am/are + V3 + by + Subject."},{"id":"1798387599278-33-jyg8","question":"What is the synonym of the word \"Brief\"? / \"Brief\" शब्द का समानार्थी (synonym) क्या है?","answer":"Short / Concise (संक्षिप्त). Both words mean lasting a short time or expressed in few words. / दोनों का अर्थ संक्षिप्त होता है।"},{"id":"1798387599278-34-agd7","question":"Fill in the blank: He has been living in Delhi 2018. / रिक्त स्थान भरें: He has been living in Delhi 2018.","answer":"since. \"Since\" is used for a specific point in time (2018), while \"for\" is used for a duration. / निश्चित समय के लिए 'since' का प्रयोग होता है।"},{"id":"1798387599278-35-jo3o","question":"What is the antonym of the word \"Ancient\"? / \"Ancient\" (प्राचीन) शब्द का विलोम (antonym) क्या है?","answer":"Modern (आधुनिक). Ancient means very old, while Modern means relating to present times."},{"id":"1798387599278-36-5sq3","question":"What is the plural form of \"Child\"? / \"Child\" शब्द का बहुवचन (plural) क्या है?","answer":"Children. It is an irregular plural noun; do not add 's'."},{"id":"1798387599278-37-04w2","question":"Which planet is known as the \"Red Planet\"? / किस ग्रह को \"लाल ग्रह\" कहा जाता है?","answer":"Mars / मंगल ग्रह"},{"id":"1798387599278-38-tua0","question":"What is the chemical symbol for Gold? / सोने (Gold) का रासायनिक प्रतीक क्या है?","answer":"Au (Aurum)"},{"id":"1798387599278-39-ple4","question":"Who wrote the Indian National Anthem \"Jana Gana Mana\"? / भारत के राष्ट्रगान \"जन गण मन\" के रचयिता कौन हैं?","answer":"Rabindranath Tagore / रवीन्द्रनाथ टैगोर"},{"id":"1798387599278-40-88ad","question":"Which is the longest river in the world? / विश्व की सबसे लंबी नदी कौन-सी है?","answer":"Nile River / नील नदी"},{"id":"1798387599278-41-l2a8","question":"What is the currency of Japan? / जापान की मुद्रा (Currency) क्या है?","answer":"Yen (¥) / येन"},{"id":"1798387599278-42-rv1m","question":"Which is the largest ocean in the world? / विश्व का सबसे बड़ा महासागर कौन-सा है?","answer":"Pacific Ocean / प्रशांत महासागर"},{"id":"1798387599278-43-mthg","question":"Which gas do plants absorb during photosynthesis? / प्रकाश संश्लेषण के दौरान पौधे कौन-सी गैस अवशोषित करते हैं?","answer":"Carbon Dioxide (CO₂) / कार्बन डाइऑक्साइड"},{"id":"1798387599278-44-jmdg","question":"Who is known as the Father of the Computer? / कंप्यूटर का जनक किसे कहा जाता है?","answer":"Charles Babbage / चार्ल्स बैबेज"},{"id":"1798387599278-45-5pj8","question":"Which vitamin is obtained mainly from sunlight? / सूर्य के प्रकाश से मुख्यतः कौन-सा विटामिन प्राप्त होता है?","answer":"Vitamin D / विटामिन डी"},{"id":"1798387599278-46-1m91","question":"What is the national animal of India? / भारत का राष्ट्रीय पशु क्या है?","answer":"Bengal Tiger / बंगाल बाघ"},{"id":"1798387537300-0-b05u","question":"क्या-क्या सीख लिए","answer":"भारत की राजधानी क्या है"},{"id":"1798385945497-ziw3","question":"महिंद्रा कंपनी कहां की है","answer":"भारत की कंपनी है"},{"id":"1798385890346-f6ne","question":"व्हाट इस टाइम","answer":"को कम करो"},{"id":"1798375122310-uo4e","question":"My name is","answer":"Virend"}];
+const EMBEDDED_DOCS = [];
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const FILLER = new Set(['kya','hai','hain','ho','ka','ki','ke','ko','me','mein','par','se','batao','bata','bolo','mujhe','tum','aap','viri','hey','ok','hi','hello','please','what','is','are','the','a','an','of','in','on','to','do','you','know','क्या','है','हैं','हो','का','की','के','को','में','पर','से','बताओ','बताइए','बोलो','मुझे','वीरी']);
+
+const INDEP = {'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o'};
+const CONS = {'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ळ':'l','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'d','ढ़':'dh','फ़':'f','य़':'y'};
+const MATRA = {'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','्':''};
+const DIG = {'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
+
+function hasDevanagari(s) { return /[\u0900-\u097f]/.test(s || ''); }
+
+function devanagariToLatin(input) {
+  const chars = Array.from(String(input || '').replace(/।/g, '. '));
+  let out = '';
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i], next = chars[i+1] || '';
+    const pair = next === '़' ? ch + next : ch;
+    const cons = CONS[pair];
+    if (cons !== undefined) {
+      if (pair !== ch) i++;
+      const after = chars[i+1] || '';
+      out += cons;
+      if (after in MATRA) { out += MATRA[after]; i++; }
+      else if (after && !/[\s.,!?;:()\-/]/.test(after)) out += 'a';
+      continue;
+    }
+    if (ch in INDEP) { out += INDEP[ch]; continue; }
+    if (ch === 'ं' || ch === 'ँ') { out += 'n'; continue; }
+    if (ch === 'ः') { out += 'h'; continue; }
+    if (ch in DIG) { out += DIG[ch]; continue; }
+    if (ch === '़' || ch === '्') continue;
+    out += ch;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function norm(s) {
+  return String(s || '').toLowerCase().replace(/[?.!,।:;"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function tokensOf(s) {
+  return norm(s).split(' ').filter(w => w.length >= 2 && !FILLER.has(w));
+}
+
+function splitChunks(raw, maxLen) {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const limit = maxLen || 140;
+  const parts = clean.split(/(?<=[.!?।])\s+/);
+  const out = [];
+  for (const p of parts) {
+    const line = p.trim();
+    if (!line) continue;
+    if (line.length <= limit) { out.push(line); continue; }
+    let cur = '';
+    for (const w of line.split(' ')) {
+      if (!w) continue;
+      if (cur && cur.length + 1 + w.length > limit) { out.push(cur); cur = w; }
+      else cur = cur ? cur + ' ' + w : w;
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+
+function parseBulk(raw) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  const qRe = /^(?:q\d*|ques(?:tion)?|prashn(?:a)?|sawal|प्रश्न|सवाल)\s*[:\-.)]\s*(.+)$/i;
+  const aRe = /^(?:a\d*|ans(?:wer)?|uttar|jawab|उत्तर|जवाब)\s*[:\-.)]\s*(.+)$/i;
+  const pairs = [];
+  let pendingQ = '';
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], qm = l.match(qRe), am = l.match(aRe);
+    if (qm) { pendingQ = qm[1].trim().slice(0, 180); continue; }
+    if (am && pendingQ) { pairs.push({ id: Date.now()+'-'+i, question: pendingQ, answer: am[1].trim().slice(0, 500) }); pendingQ = ''; continue; }
+    const sm = l.match(/^(.{2,180}?)\s*(?:=>|->|[=|])\s*(.{1,500})$/);
+    if (sm && !/^https?:\/\//i.test(l)) { pairs.push({ id: Date.now()+'-'+i, question: sm[1].trim(), answer: sm[2].trim() }); pendingQ = ''; continue; }
+    if (/[?？]$/.test(l) && i + 1 < lines.length && !qRe.test(lines[i+1])) {
+      pairs.push({ id: Date.now()+'-'+i, question: l.slice(0,180), answer: lines[i+1].replace(aRe,'$1').trim().slice(0,500) });
+      i++; pendingQ = '';
+    }
+  }
+  return pairs.slice(0, 500);
+}
+
+let customQas = EMBEDDED_QAS.slice();
+let pdfDocs = EMBEDDED_DOCS.slice();
+try {
+  const savedQ = JSON.parse(localStorage.getItem('viri_apk_qas_v1') || 'null');
+  if (Array.isArray(savedQ) && savedQ.length) {
+    const seen = new Set(savedQ.map(x => norm(x.question)));
+    customQas = savedQ.concat(EMBEDDED_QAS.filter(x => !seen.has(norm(x.question)))).slice(0, 2000);
+  }
+  const savedD = JSON.parse(localStorage.getItem('viri_apk_docs_v1') || 'null');
+  if (Array.isArray(savedD) && savedD.length) {
+    const seenD = new Set(savedD.map(x => x.id));
+    pdfDocs = savedD.concat(EMBEDDED_DOCS.filter(x => !seenD.has(x.id))).slice(0, 20);
+  }
+} catch(e) {}
+
+function saveState() {
+  try { localStorage.setItem('viri_apk_qas_v1', JSON.stringify(customQas.slice(0, 2000))); } catch(e) {}
+  try { localStorage.setItem('viri_apk_docs_v1', JSON.stringify(pdfDocs.slice(0, 20))); } catch(e) {}
+  updateMeta();
+}
+
+let mode = 'idle'; // idle | listening | thinking | speaking | reading
+let wantListening = false, micPaused = false, busyCmd = false, readingActive = false, speakSession = 0;
+let rec = null, restartTimer = 0, interimTimer = 0, lastInterim = '', watchdog = 0, keepalive = 0, activeU = null, unlocked = false;
+let timerSec = 0, timerId = 0, torchStream = null, torchTrack = null;
+
+const wheelCanvas = document.getElementById('wheelCanvas');
+const ctx = wheelCanvas.getContext('2d');
+const wheelLabel = document.getElementById('wheelLabel');
+const topMeta = document.getElementById('topMeta');
+const heardEl = document.getElementById('heard');
+const captionEl = document.getElementById('caption');
+const actionLink = document.getElementById('actionLink');
+const readBtn = document.getElementById('readBtn');
+const pdfModal = document.getElementById('pdfModal');
+
+function updateMeta() {
+  if (timerSec > 0) {
+    topMeta.textContent = 'TIMER ' + String(Math.floor(timerSec/60)).padStart(2,'0') + ':' + String(timerSec%60).padStart(2,'0');
+  } else if (customQas.length > 0 || pdfDocs.length > 0) {
+    topMeta.textContent = 'PDF & GK: ' + customQas.length;
+  } else {
+    topMeta.textContent = '';
+  }
+}
+updateMeta();
+
+function setMode(m) {
+  mode = m;
+  wheelLabel.textContent = m === 'reading' ? 'READING' : m === 'listening' ? 'LISTENING' : m === 'thinking' ? 'WAIT' : m === 'speaking' ? 'SPEAKING' : 'TAP';
+  readBtn.textContent = m === 'reading' ? 'Stop Reading' : 'Read PDF';
+  readBtn.classList.toggle('active', m === 'reading');
+}
+
+// Rotating zero-icon wheel canvas
+let phase = 0, rot = 0, smooth = 0.05;
+function drawWheel() {
+  const target = mode === 'listening' ? 0.55 : mode === 'reading' ? 0.45 + Math.sin(phase*2.5)*0.15 : mode === 'speaking' ? 0.58 + Math.sin(phase*3.4)*0.22 : 0.06;
+  smooth += (target - smooth) * 0.16;
+  phase += mode === 'idle' ? 0.02 : 0.055;
+  rot += mode === 'idle' ? 0.005 : mode === 'reading' ? 0.015 : 0.018;
+  ctx.clearRect(0, 0, 540, 540);
+  const cx = 270, cy = 270, isTeal = mode === 'reading';
+  const aura = ctx.createRadialGradient(cx, cy, 40, cx, cy, 200 + smooth * 60);
+  aura.addColorStop(0, isTeal ? 'rgba(45,212,191,.52)' : 'rgba(56,189,248,.48)');
+  aura.addColorStop(1, 'rgba(6,15,30,0)');
+  ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, cy, 260, 0, Math.PI*2); ctx.fill();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2, maj = i % 6 === 0, r1 = 186 + smooth * 14, len = (maj ? 18 : 9) + (mode !== 'idle' ? Math.max(0, Math.sin(a*4+phase*2))*smooth*18 : 0);
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*r1, Math.sin(a)*r1); ctx.lineTo(Math.cos(a)*(r1+len), Math.sin(a)*(r1+len));
+    ctx.strokeStyle = isTeal ? (maj ? 'rgba(94,234,212,.8)' : 'rgba(45,212,191,.35)') : (maj ? 'rgba(125,232,255,.78)' : 'rgba(56,189,248,.34)');
+    ctx.lineWidth = maj ? 3.5 : 2; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-rot*1.4);
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.arc(0, 0, 165 + smooth*10, i*Math.PI/2, i*Math.PI/2 + 0.9);
+    ctx.strokeStyle = isTeal ? 'rgba(94,234,212,.75)' : 'rgba(125,211,252,.72)';
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  ctx.restore();
+  const coreR = 118 + smooth*18;
+  const g = ctx.createRadialGradient(cx-32, cy-32, 10, cx, cy, coreR);
+  g.addColorStop(0, '#f4feff'); g.addColorStop(0.3, isTeal ? '#5eead4' : '#38d9ff'); g.addColorStop(0.7, isTeal ? '#0f766e' : '#0874c8'); g.addColorStop(1, '#062040');
+  ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+  requestAnimationFrame(drawWheel);
+}
+requestAnimationFrame(drawWheel);
+
+function unlockAudio() {
+  if (unlocked) return; unlocked = true;
+  if (typeof speechSynthesis !== 'undefined') {
+    try { speechSynthesis.resume(); const p = new SpeechSynthesisUtterance(' '); p.volume = 0; p.rate = 2; speechSynthesis.speak(p); } catch(e) {}
+  }
+}
+
+function clearSpeakTimers() {
+  clearTimeout(watchdog); clearInterval(keepalive);
+}
+
+function abortRec() {
+  clearTimeout(restartTimer);
+  clearTimeout(interimTimer);
+  lastInterim = '';
+  const c = rec; rec = null;
+  if (c) { c.onstart = c.onend = c.onerror = c.onresult = null; try { c.abort ? c.abort() : c.stop(); } catch(e) {} }
+}
+
+function stopSpeech(keepReading) {
+  speakSession++;
+  clearSpeakTimers();
+  activeU = null;
+  if (!keepReading) readingActive = false;
+  if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') try { window.AndroidTTS.stop(); } catch(e) {}
+  if (typeof speechSynthesis !== 'undefined') try { speechSynthesis.cancel(); } catch(e) {}
+}
+
+function pickVoice(targetLang) {
+  if (typeof speechSynthesis === 'undefined') return null;
+  const list = speechSynthesis.getVoices() || [];
+  let best = null, bestScore = -1;
+  for (const v of list) {
+    const vl = v.lang.toLowerCase(), n = v.name.toLowerCase();
+    const isHi = vl === 'hi-in' || vl.startsWith('hi') || n.includes('hindi') || n.includes('हिन्दी') || n.includes('swara') || n.includes('kalpana') || n.includes('lekha');
+    if (!isHi) continue;
+    let s = vl === 'hi-in' ? 100 : 80;
+    if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 28;
+    if (n.includes('google')) s += 24;
+    if (v.localService) s += 16;
+    if (n.includes('swara') || n.includes('kalpana') || n.includes('lekha') || n.includes('aditi') || n.includes('kavya') || n.includes('priya') || n.includes('ananya') || n.includes('kajal') || n.includes('female') || n.includes('woman') || n.includes('हिन्दी')) s += 36;
+    if ((n.includes('male') && !n.includes('female')) || n.includes('madhur') || n.includes('hemant') || n.includes('prabhat') || n.includes('rishi') || n.includes('ravi')) s -= 35;
+    if (s > bestScore) { bestScore = s; best = v; }
+  }
+  return best;
+}
+
+function speakChunk(rawText, langTag, altLatin, sid) {
+  return new Promise(resolve => {
+    if (sid !== speakSession) return resolve();
+    const text = String(rawText || '').trim();
+    if (!text) return resolve();
+    if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+      try {
+        if (window.AndroidTTS.speak(text, 'hi-IN', 0.95, 1.08)) {
+          watchdog = setTimeout(() => { clearSpeakTimers(); resolve(); }, Math.min(18000, Math.max(1500, text.length * 88)));
+          return;
+        }
+      } catch(e) {}
+    }
+    if (typeof speechSynthesis === 'undefined') return resolve();
+    const spoken = text;
+    const run = (useV, attempt) => {
+      if (sid !== speakSession) return resolve();
+      clearSpeakTimers();
+      try { speechSynthesis.resume(); } catch(e) {}
+      const u = new SpeechSynthesisUtterance(spoken);
+      u.volume = 1; u.rate = 0.95; u.pitch = 1.08;
+      if (useV) { const v = pickVoice('hi-IN'); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'hi-IN'; }
+      else u.lang = 'hi-IN';
+      activeU = u;
+      let doneFlag = false;
+      const done = () => { if (doneFlag) return; doneFlag = true; clearSpeakTimers(); activeU = null; resolve(); };
+      u.onend = done;
+      u.onerror = () => { if (attempt === 0 && sid === speakSession) { doneFlag = true; clearSpeakTimers(); setTimeout(() => run(false, 1), 80); } else done(); };
+      keepalive = setInterval(() => { try { if (speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); } catch(e) {} }, 6000);
+      watchdog = setTimeout(done, Math.min(22000, Math.max(2400, spoken.length * 110)));
+      try { speechSynthesis.speak(u); } catch(e) { done(); }
+    };
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      try { speechSynthesis.cancel(); } catch(e) {}
+      setTimeout(() => run(true, 0), 75);
+    } else run(true, 0);
+  });
+}
+
+async function speakReply(displayText, speakText, speakLang, keepListening) {
+  unlockAudio();
+  stopSpeech(false);
+  captionEl.textContent = displayText;
+  const sid = speakSession;
+  const resume = keepListening !== undefined ? keepListening : wantListening;
+  micPaused = true; abortRec(); setMode('speaking');
+  await new Promise(r => setTimeout(r, 90));
+  if (sid !== speakSession) return;
+  const toSpeak = speakText || displayText;
+  const chunks = splitChunks(toSpeak, 120);
+  for (const ch of chunks) {
+    if (sid !== speakSession) return;
+    await speakChunk(ch, 'hi-IN', '', sid);
+  }
+  if (sid !== speakSession) return;
+  micPaused = false;
+  if (resume && wantListening && !busyCmd) { setMode('listening'); restartTimer = setTimeout(startRec, 650); }
+  else if (!busyCmd) setMode('idle');
+}
+
+async function readTextAloud(rawText, label) {
+  unlockAudio();
+  const chunks = splitChunks(rawText, 140);
+  if (!chunks.length) return speakReply('Abhi padhne ke liye koi PDF ya GK saved nahi hai.');
+  stopSpeech(false);
+  readingActive = true; micPaused = true; abortRec();
+  const sid = speakSession;
+  setMode('reading'); actionLink.style.display = 'none'; heardEl.textContent = 'Reading: ' + label;
+  await new Promise(r => setTimeout(r, 90));
+  for (const ch of chunks) {
+    if (sid !== speakSession || !readingActive) break;
+    captionEl.textContent = ch;
+    await speakChunk(ch, 'hi-IN', '', sid);
+  }
+  if (sid !== speakSession) return;
+  readingActive = false; micPaused = false; heardEl.textContent = '';
+  captionEl.textContent = 'Finished reading ' + label + '.';
+  if (wantListening) { setMode('listening'); restartTimer = setTimeout(startRec, 140); }
+  else setMode('idle');
+}
+
+function stopReading() {
+  stopSpeech(false); micPaused = false; heardEl.textContent = ''; captionEl.textContent = 'Reading stopped.';
+  if (wantListening) { setMode('listening'); restartTimer = setTimeout(startRec, 240); }
+  else setMode('idle');
+}
+
+function searchCustom(raw) {
+  const qNorm = norm(raw);
+  if (qNorm.length < 2 || !customQas.length) return null;
+  const qToks = tokensOf(raw);
+  let best = null, bestScore = 0;
+  for (const item of customQas) {
+    const k = norm(item.question);
+    if (k.length < 2) continue;
+    if (k === qNorm) return item.answer;
+    if (qNorm.includes(k) || (qNorm.length >= 4 && k.includes(qNorm))) {
+      const s = 100 + Math.min(k.length, qNorm.length);
+      if (s > bestScore) { bestScore = s; best = item; }
+      continue;
+    }
+    const kToks = tokensOf(k);
+    if (kToks.length && qToks.length) {
+      const hits = kToks.filter(t => qToks.includes(t)).length;
+      if (hits >= 1 && (hits / kToks.length >= 0.7 || (hits >= 2 && hits / qToks.length >= 0.6))) {
+        const s = hits * 15 + (hits / kToks.length) * 20;
+        if (s > bestScore) { bestScore = s; best = item; }
+      }
+    }
+  }
+  return best ? best.answer : null;
+}
+
+function showLink(label, url) {
+  if (/^https:\/\//i.test(url) || /^tel:\d{3,15}$/.test(url)) {
+    actionLink.textContent = label; actionLink.href = url; actionLink.style.display = 'inline-block';
+  }
+}
+
+async function setTorch(on) {
+  if (window.AndroidTorch && typeof window.AndroidTorch.setTorch === 'function') {
+    try { if (window.AndroidTorch.setTorch(Boolean(on))) return on ? 'on' : 'off'; } catch(e) {}
+  }
+  if (!on) {
+    if (torchTrack) { try { await torchTrack.applyConstraints({ advanced: [{ torch: false }] }); } catch(e) {} torchTrack.stop(); torchTrack = null; }
+    if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; }
+    return 'off';
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const track = stream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (!caps.torch) { stream.getTracks().forEach(t => t.stop()); return 'unsupported'; }
+    await track.applyConstraints({ advanced: [{ torch: true }] });
+    torchStream = stream; torchTrack = track; return 'on';
+  } catch(e) { return 'unsupported'; }
+}
+
+function startTimer(sec) {
+  clearInterval(timerId); timerSec = sec; updateMeta();
+  timerId = setInterval(() => {
+    timerSec--; updateMeta();
+    if (timerSec <= 0) { clearInterval(timerId); timerSec = 0; updateMeta(); speakReply('Timer poora ho gaya!', 'टाइमर पूरा हो गया!', 'hi-IN'); }
+  }, 1000);
+}
+
+const APPS = {
+  youtube:'https://www.youtube.com/', whatsapp:'https://wa.me/', instagram:'https://www.instagram.com/',
+  facebook:'https://www.facebook.com/', google:'https://www.google.com/', maps:'https://maps.google.com/',
+  spotify:'https://open.spotify.com/', netflix:'https://www.netflix.com/', amazon:'https://www.amazon.in/',
+  flipkart:'https://www.flipkart.com/', gmail:'https://mail.google.com/', telegram:'https://t.me/',
+};
+
+async function handleCmd(raw) {
+  const clean = String(raw || '').trim().slice(0, 240);
+  if (!clean) return;
+  const t = clean.toLowerCase();
+
+  if (readingActive && /\b(stop|chup|quiet|ruko|band)\b|चुप|रुको/.test(t)) {
+    busyCmd = false;
+    return stopReading();
+  }
+
+  // Strict one-question-at-a-time lock: finish current answer completely before accepting the next question
+  if (busyCmd || readingActive) return;
+  busyCmd = true;
+  micPaused = true;
+  abortRec();
+
+  try {
+    heardEl.textContent = clean; actionLink.style.display = 'none';
+
+    if (/\b(who made you|who created you|who built you|your creator|your owner|developer|kisne banaya|banane wala|malik kaun)\b|किसने बनाया|बनाने वाला/.test(t)) {
+      return await speakReply('Mujhe Virendra Kumar Yadav ne banaya hai!', 'मुझे वीरेंद्र कुमार यादव ने बनाया है!', 'hi-IN');
+    }
+    if (/\b(who are you|your name)\b|तुम कौन हो/.test(t)) {
+      return await speakReply('Main VIRI hun, mujhe Virendra Kumar Yadav ne banaya hai!', 'मैं वीरी हूँ, मुझे वीरेंद्र कुमार यादव ने बनाया है!', 'hi-IN');
+    }
+    if (/\b(open pdf|pdf kholo|gk kholo)\b|पीडीएफ खोलो/.test(t)) { openModal(); return await speakReply('PDF aur GK section khol diya!', 'पीडीएफ और जीके सेक्शन खोल दिया!', 'hi-IN'); }
+    if (/\b(read pdf|pdf padho|pdf sunao|padh kar sunao|read gk|gk sunao|gk padho)\b|पीडीएफ पढ़ो|जीके सुनाओ/.test(t)) return readPrimary();
+    if (/\b(torch|flashlight)\b|टॉर्च/.test(t)) {
+      const off = /\b(off|band|close|stop)\b|बंद/.test(t);
+      const r = await setTorch(!off);
+      return await speakReply(
+        r === 'on' ? 'Torch chalu kar diya!' : r === 'off' ? 'Torch band kar diya!' : 'Is device par asli torch available nahi hai.',
+        r === 'on' ? 'टॉर्च चालू कर दिया!' : r === 'off' ? 'टॉर्च बंद कर दिया!' : 'इस डिवाइस पर असली टॉर्च उपलब्ध नहीं है।',
+        'hi-IN'
+      );
+    }
+    if (/\btimer\b|टाइमर/.test(t)) {
+      const m = t.match(/(\d+)\s*(sec|second|सेकंड|min|minute|मिनट)/);
+      if (m) { const s = /min|मिनट/.test(m[2]) ? parseInt(m[1],10)*60 : parseInt(m[1],10); if (s>0 && s<=3600) { startTimer(s); return await speakReply('Timer shuru kar diya!', 'टाइमर शुरू कर दिया!', 'hi-IN'); } }
+    }
+    if (/\b(time|samay|baje)\b|समय|कितने बजे/.test(t)) {
+      const tm = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+      return await speakReply('Abhi time hai ' + tm + '.', 'अभी समय है ' + tm + '.', 'hi-IN');
+    }
+    if (/\b(date|tarikh)\b|तारीख/.test(t)) {
+      const dt = new Date().toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      return await speakReply('Aaj ' + dt + ' hai.', 'आज ' + dt + ' है।', 'hi-IN');
+    }
+    if (/\b(emergency|police|ambulance|fire)\b/.test(t)) {
+      const num = t.includes('police')?'100':t.includes('ambulance')?'108':t.includes('fire')?'101':'112';
+      if (window.AndroidSystem && window.AndroidSystem.call) try { window.AndroidSystem.call(num); } catch(e) {}
+      showLink('Call ' + num, 'tel:' + num);
+      return await speakReply('Calling ' + num + '!', num + ' पर कॉल लगा रही हूँ!', 'hi-IN');
+    }
+    if (/\b(camera|selfie)\b|कैमरा/.test(t)) {
+      if (window.AndroidSystem && window.AndroidSystem.openCamera) try { window.AndroidSystem.openCamera(t.includes('selfie')); return await speakReply('Camera khol rahi hun!', 'कैमरा खोल रही हूँ!', 'hi-IN'); } catch(e) {}
+    }
+    if (/\b(bluetooth|data|wifi|settings)\b/.test(t)) {
+      const key = t.includes('bluetooth')?'bluetooth':t.includes('wifi')?'wifi':t.includes('data')?'data':'settings';
+      if (window.AndroidSystem && window.AndroidSystem.openSetting) try { window.AndroidSystem.openSetting(key); } catch(e) {}
+      return await speakReply(key + ' settings khol rahi hun.', 'फोन की सेटिंग्स खोल रही हूँ।', 'hi-IN');
+    }
+    for (const name of Object.keys(APPS)) {
+      if (t.includes(name)) {
+        const url = APPS[name];
+        if (window.AndroidSystem && window.AndroidSystem.openUrl) try { window.AndroidSystem.openUrl(url); } catch(e) {}
+        showLink('Open ' + name, url);
+        return await speakReply('Opening ' + name + '!', name + ' खोल रही हूँ!', 'hi-IN');
+      }
+    }
+    const customHit = searchCustom(clean);
+    if (customHit) return await speakReply(customHit, customHit, 'hi-IN');
+    for (const item of BUILTIN_QA) {
+      if (item.keywords.some(k => t.includes(k.toLowerCase()))) return await speakReply(item.answerHi || item.answerEn, item.answerHi || item.answerEn, 'hi-IN');
+    }
+    return await speakReply('Mujhe iska answer abhi pata nahi, sikh rahi hun.', 'मुझे इसका आंसर अभी पता नहीं, सीख रही हूँ।', 'hi-IN');
+  } finally {
+    busyCmd = false;
+    micPaused = false;
+    if (wantListening && !readingActive) {
+      setMode('listening');
+      restartTimer = setTimeout(startRec, 650);
+    }
+  }
+}
+
+const NOISE_WORDS = new Set(['um','uh','uhh','hmm','hm','ah','ahh','eh','oh','ohh','er','shh','psst','tsk','beep','buzz','ring','horn','honk','bang','meow','mew','miao','bark','woof','bhow','bow','ruff','grr','oink','moo','baa','quack','chirp','tweet','caw','crow','hiss','haha','hehe','hihi','lalala','bla','blah','हम्म','उम्म','आह','ओह','भौं','म्याऊं','म्याऊ','हाहा']);
+const HUMAN_CMD_RE = /\b(viri|hey|hi|hello|namaste|stop|ruko|chup|open|kholo|launch|start|close|band|play|music|song|gaana|gana|torch|flashlight|light|camera|selfie|call|dial|phone|emergency|police|ambulance|fire|bluetooth|data|wifi|internet|settings|time|samay|baje|date|tarikh|timer|note|remember|battery|charge|joke|chutkula|coin|toss|dice|pdf|gk|read|padho|sunao|apk|download|who|what|when|where|why|how|which|tell|explain|calculate|convert|kya|kaun|kab|kahan|kaha|kaise|kitna|kitne|kyun|kyu|batao|bata|batana|bolo|karo|lagao|dikhao|kisne|banaya|malik|developer|creator|owner)\b|वीरी|नमस्ते|रुको|चुप|खोलो|बंद|गाना|गीत|टॉर्च|फ्लैशलाइट|कैमरा|सेल्फी|कॉल|पुलिस|एम्बुलेंस|फायर|ब्लूटूथ|डेटा|वाईफाई|सेटिंग्स|समय|कितने बजे|तारीख|टाइमर|नोट|बैटरी|चुटकुला|सिक्का|पासा|पीडीएफ|जीके|पढ़ो|सुनाओ|एपीके|क्या|कौन|कब|कहाँ|कहां|कैसे|कितना|कितने|क्यों|बताओ|बताइए|बोलो|किसने|बनाया|मालिक/;
+
+function isHumanCommand(raw, conf, hasQa) {
+  const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (clean.length < 3) return false;
+  if (typeof conf === 'number' && conf > 0 && conf < 0.62) return false;
+  if (/\d+\s*(?:[+\-*/×÷]\s*\d+|(?:km|mi|kg|lb|cm|ft|percent)\b|%)/i.test(clean)) return true;
+  const letters = (clean.match(/[a-zA-Z\u0900-\u097f]/g) || []).length;
+  if (letters < 3) return false;
+  const lower = clean.toLowerCase();
+  const words = lower.replace(/[?.!,।:;"'()\[\]{}]/g, ' ').split(/\s+/).filter(Boolean);
+  if (!words.length || words.every(w => NOISE_WORDS.has(w))) return false;
+  if (words.length >= 2 && new Set(words).size === 1 && words[0].length <= 5) return false;
+  if (hasQa || HUMAN_CMD_RE.test(lower)) return true;
+  if (/\d+\s*(?:[+\-*/×÷]|km|mi|kg|lb|c|f|cm|in|m|ft|percent|%)\b/i.test(lower)) return true;
+  return clean.endsWith('?') || new Set(words).size >= 3;
+}
+
+function startRec() {
+  if (!SR || micPaused || readingActive || busyCmd) return;
+  abortRec();
+  const inst = new SR();
+  inst.lang = 'hi-IN'; inst.continuous = false; inst.interimResults = true; inst.maxAlternatives = 3;
+  inst.onstart = () => { setMode('listening'); captionEl.textContent = 'Sun rahi hun... bolo!'; };
+  inst.onresult = (e) => {
+    if (micPaused || readingActive || busyCmd) return;
+    let inter = '', fin = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) {
+        const alts = [];
+        for (let a = 0; a < Math.min(3, r.length || 1); a++) {
+          const tx = r[a] && r[a].transcript ? r[a].transcript.trim() : '';
+          if (tx) alts.push({ tx, conf: r[a].confidence });
+        }
+        const hitAlt = alts.find(item => Boolean(searchCustom(item.tx)));
+        const chosen = hitAlt || alts[0];
+        if (chosen && isHumanCommand(chosen.tx, chosen.conf, Boolean(hitAlt))) {
+          fin += chosen.tx + ' ';
+        }
+      } else {
+        inter += (r[0] && r[0].transcript) || '';
+      }
+    }
+    if (fin.trim().length >= 3) {
+      clearTimeout(interimTimer); lastInterim = '';
+      handleCmd(fin.trim());
+      return;
+    }
+    if (inter.trim()) {
+      heardEl.textContent = inter.trim();
+    }
+  };
+  inst.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { wantListening = false; setMode('idle'); captionEl.textContent = 'Mic permission allow karo.'; }
+  };
+  inst.onend = () => {
+    if (rec !== inst) return; rec = null;
+    if (wantListening && !micPaused && !readingActive && !busyCmd) restartTimer = setTimeout(startRec, 200);
+  };
+  rec = inst;
+  try { inst.start(); } catch(e) { rec = null; }
+}
+
+function readPrimary() {
+  if (readingActive) return stopReading();
+  const doc = pdfDocs.find(d => d.readingText && d.readingText.trim());
+  if (doc) return readTextAloud(doc.readingText, doc.title);
+  readAllQa();
+}
+
+function readAllQa() {
+  if (!customQas.length) return speakReply('Abhi koi PDF ya GK saved nahi hai.');
+  const combined = customQas.slice(0, 60).map((q, i) => (i+1) + '. ' + q.question + '. ' + q.answer + '.').join(' ');
+  readTextAloud(combined, Math.min(60, customQas.length) + ' GK & Q&A');
+}
+
+function renderModal() {
+  document.getElementById('modalTitle').textContent = 'PDF & GK (' + customQas.length + ')';
+  const dl = document.getElementById('docsList'); dl.innerHTML = '';
+  for (const d of pdfDocs) {
+    const c = document.createElement('div'); c.className = 'card';
+    const info = document.createElement('div'); info.className = 'card-text';
+    const tt = document.createElement('p'); tt.className = 'card-title'; tt.textContent = d.title;
+    const sb = document.createElement('p'); sb.className = 'card-sub'; sb.textContent = d.qaCount + ' Q&A';
+    info.appendChild(tt); info.appendChild(sb); c.appendChild(info);
+    if (d.readingText) {
+      const rb = document.createElement('button'); rb.className = 'btn teal'; rb.textContent = 'Read';
+      rb.onclick = () => { pdfModal.classList.remove('open'); readTextAloud(d.readingText, d.title); };
+      c.appendChild(rb);
+    }
+    dl.appendChild(c);
+  }
+  const q = document.getElementById('qaSearch').value.trim().toLowerCase();
+  const list = q ? customQas.filter(x => x.question.toLowerCase().includes(q) || x.answer.toLowerCase().includes(q)) : customQas;
+  const ql = document.getElementById('qaList'); ql.innerHTML = '';
+  for (const item of list.slice(0, 80)) {
+    const c = document.createElement('div'); c.className = 'card';
+    const info = document.createElement('div'); info.className = 'card-text';
+    const qp = document.createElement('p'); qp.className = 'qa-q'; qp.textContent = item.question;
+    const ap = document.createElement('p'); ap.className = 'qa-a'; ap.textContent = item.answer;
+    info.appendChild(qp); info.appendChild(ap); c.appendChild(info); ql.appendChild(c);
+  }
+}
+
+function openModal() { renderModal(); pdfModal.classList.add('open'); }
+
+window.onViriBackgroundSpeech = (transcript) => {
+  const tx = transcript ? String(transcript).trim() : '';
+  if (!tx || busyCmd) return;
+  if (!isHumanCommand(tx, undefined, Boolean(searchCustom(tx)))) return;
+  handleCmd(tx);
+};
+
+document.getElementById('wheelBtn').onclick = () => {
+  unlockAudio();
+  if (readingActive) return stopReading();
+  if (wantListening || mode === 'listening' || mode === 'speaking') {
+    wantListening = false; busyCmd = false; micPaused = false; abortRec(); stopSpeech(false);
+    if (window.AndroidBackground && window.AndroidBackground.stop) try { window.AndroidBackground.stop(); } catch(e) {}
+    setMode('idle'); captionEl.textContent = 'Tap wheel to ON VIRI'; topMeta.textContent = customQas.length ? ('PDF & GK: ' + customQas.length) : '';
+    return;
+  }
+  wantListening = true; actionLink.style.display = 'none'; heardEl.textContent = '';
+  topMeta.textContent = 'ON · BG ACTIVE' + (customQas.length ? (' · GK: ' + customQas.length) : '');
+  if (window.AndroidBackground && window.AndroidBackground.start) try { window.AndroidBackground.start(); } catch(e) {}
+  speakReply('Ji boliye, VIRI ON hai!', 'जी बोलिए, वीरी चालू है!', 'hi-IN', true);
+};
+document.getElementById('pdfOpenBtn').onclick = () => { unlockAudio(); openModal(); };
+document.getElementById('closeModalBtn').onclick = () => pdfModal.classList.remove('open');
+document.getElementById('readBtn').onclick = readPrimary;
+document.getElementById('readAllBtn').onclick = () => { pdfModal.classList.remove('open'); readAllQa(); };
+document.getElementById('testVoiceBtn').onclick = () => speakReply('Namaste! Main VIRI hun, mujhe Virendra Kumar Yadav ne banaya hai!', 'नमस्ते! मैं वीरी हूँ, मुझे वीरेंद्र कुमार यादव ने बनाया है!', 'hi-IN', false);
+document.getElementById('qaSearch').oninput = renderModal;
+document.getElementById('pasteForm').onsubmit = (e) => {
+  e.preventDefault();
+  const title = document.getElementById('pasteTitle').value.trim() || 'Offline GK Notes';
+  const raw = document.getElementById('pasteText').value.trim();
+  if (!raw) return;
+  const pairs = parseBulk(raw);
+  const existing = new Set(customQas.map(x => norm(x.question)));
+  const added = pairs.filter(p => !existing.has(norm(p.question)));
+  customQas = added.concat(customQas).slice(0, 2000);
+  pdfDocs = [{ id: String(Date.now()), title, readingText: raw.replace(/\s+/g,' ').slice(0,25000), qaCount: pairs.length }].concat(pdfDocs).slice(0, 20);
+  saveState();
+  document.getElementById('pasteTitle').value = '';
+  document.getElementById('pasteText').value = '';
+  document.getElementById('modalMsg').textContent = 'Saved "' + title + '" (' + added.length + ' new Q&A).';
+  renderModal();
+};
+</script>
+</body>
+</html>

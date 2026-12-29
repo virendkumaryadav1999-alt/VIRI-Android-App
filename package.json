@@ -1,0 +1,18 @@
+{
+  "name": "viri-voice-assistant-android",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "init:android": "npx cap add android",
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android",
+    "build:debug": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
