@@ -418,7 +418,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public boolean call(String number) {
-            if (number == null || !number.matches("\\d{3,15}")) return false;
+            if (number == null || !number.matches("\\\\d{3,15}")) return false;
             try {
                 Intent i = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
