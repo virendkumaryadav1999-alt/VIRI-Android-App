@@ -3,8 +3,8 @@ import pathlib
 variables = pathlib.Path("android/variables.gradle")
 if variables.exists():
     txt = variables.read_text(encoding="utf-8")
-    txt = txt.replace("compileSdkVersion = 35", "compileSdkVersion = 34")
-    txt = txt.replace("targetSdkVersion = 35", "targetSdkVersion = 34")
+    txt = txt.replace("compileSdkVersion = 35", "compileSdkVersion = 35")
+    txt = txt.replace("targetSdkVersion = 35", "targetSdkVersion = 35")
     variables.write_text(txt, encoding="utf-8")
 
 manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
